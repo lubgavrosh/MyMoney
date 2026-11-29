@@ -46,6 +46,97 @@ public partial class FormularzViewModel : ObservableObject, IQueryAttributable
     [ObservableProperty]
     private string _bladKategorii = "";
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaZdjecie))]
+    private string? _zdjeciePath;
+
+    public bool MaZdjecie => !string.IsNullOrEmpty(ZdjeciePath);
+
+    private string? _staraSciezka;
+
+    [RelayCommand]
+    private async Task ZrobZdjecie()
+    {
+        try
+        {
+            if (!MediaPicker.Default.IsCaptureSupported)
+            {
+                await Shell.Current.DisplayAlert("Aparat niedostępny",
+                    "To urządzenie nie obsługuje aparatu. Możesz wybrać zdjęcie z galerii.", "OK");
+                return;
+            }
+
+            var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
+            if (status != PermissionStatus.Granted)
+                status = await Permissions.RequestAsync<Permissions.Camera>();
+
+            if (status != PermissionStatus.Granted)
+            {
+                await Shell.Current.DisplayAlert("Brak zgody na aparat",
+                    "Bez zgody na aparat nie zrobisz zdjęcia. Możesz wybrać zdjęcie z galerii.", "OK");
+                return;
+            }
+
+            var plik = await MediaPicker.Default.CapturePhotoAsync();
+            await UstawZdjecieAsync(plik);
+        }
+        catch (PermissionException)
+        {
+            await Shell.Current.DisplayAlert("Brak zgody na aparat",
+                "Bez zgody na aparat nie zrobisz zdjęcia. Możesz wybrać zdjęcie z galerii.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlert("Błąd", $"Nie udało się zrobić zdjęcia: {ex.Message}", "OK");
+        }
+    }
+
+    [RelayCommand]
+    private async Task WybierzZGalerii()
+    {
+        try
+        {
+            var plik = await MediaPicker.Default.PickPhotoAsync();
+            await UstawZdjecieAsync(plik);
+        }
+        catch (PermissionException)
+        {
+            await Shell.Current.DisplayAlert("Brak zgody",
+                "Bez dostępu do zdjęć nie wybierzesz obrazu. Możesz dodać transakcję bez zdjęcia.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlert("Błąd", $"Nie udało się wybrać zdjęcia: {ex.Message}", "OK");
+        }
+    }
+
+    [RelayCommand]
+    private void UsunZdjecie() => ZdjeciePath = null;
+
+    // Kopiujemy do AppDataDirectory, bo plik z aparatu jest tymczasowy.
+    private async Task UstawZdjecieAsync(FileResult? plik)
+    {
+        if (plik is null)
+            return; // użytkownik zrezygnował
+
+        var nowa = Path.Combine(FileSystem.AppDataDirectory,
+            $"foto_{Guid.NewGuid():N}{Path.GetExtension(plik.FileName)}");
+        await using (var zrodlo = await plik.OpenReadAsync())
+        await using (var cel = File.Create(nowa))
+            await zrodlo.CopyToAsync(cel);
+
+        UsunPlikJesliNowy(ZdjeciePath);
+        ZdjeciePath = nowa;
+    }
+
+    // Kasujemy tylko pliki dodane w tej sesji formularza (nie oryginał z bazy).
+    private void UsunPlikJesliNowy(string? sciezka)
+    {
+        if (string.IsNullOrEmpty(sciezka) || sciezka == _staraSciezka)
+            return;
+        try { File.Delete(sciezka); } catch { }
+    }
+
     public FormularzViewModel(TransakcjeBaza baza)
     {
         _baza = baza;
@@ -90,6 +181,8 @@ public partial class FormularzViewModel : ObservableObject, IQueryAttributable
         Data = transakcja.Data;
         CzyPrzychod = transakcja.CzyPrzychod;
         Kategoria = transakcja.Kategoria;
+        _staraSciezka = transakcja.ZdjeciePath;
+        ZdjeciePath = transakcja.ZdjeciePath;
         Tytul = "Edycja";
         Sprawdz();
         ZapiszCommand.NotifyCanExecuteChanged();
@@ -109,14 +202,20 @@ public partial class FormularzViewModel : ObservableObject, IQueryAttributable
             Kwota = kwota,
             Data = Data,
             CzyPrzychod = CzyPrzychod,
-            Kategoria = Kategoria!
+            Kategoria = Kategoria!,
+            ZdjeciePath = ZdjeciePath
         });
+        // Stare zdjęcie zastąpione lub usunięte — sprzątamy plik.
+        if (_staraSciezka != ZdjeciePath && !string.IsNullOrEmpty(_staraSciezka))
+            try { File.Delete(_staraSciezka); } catch { }
+        _staraSciezka = ZdjeciePath;
         await Shell.Current.GoToAsync(_id == 0 ? ".." : "../..");
     }
 
     [RelayCommand]
     private async Task Anuluj()
     {
+        UsunPlikJesliNowy(ZdjeciePath);
         await Shell.Current.GoToAsync("..");
     }
 }

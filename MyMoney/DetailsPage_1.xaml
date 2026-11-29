@@ -12,6 +12,8 @@
         <Label Text="{Binding Transakcja.Typ, StringFormat='Typ: {0}'}" />
         <Label Text="{Binding Transakcja.Kategoria, StringFormat='Kategoria: {0}'}" />
         <Label Text="{Binding Transakcja.Data, StringFormat='Data: {0:d MMMM yyyy}'}" />
+        <Image Source="{Binding Transakcja.ZdjeciePath}" HeightRequest="200" Aspect="AspectFit"
+               IsVisible="{Binding MaZdjecie}" />
         <Button Text="Edytuj" Command="{Binding EdytujCommand}" />
         <Button Text="Usuń" Command="{Binding UsunCommand}" BackgroundColor="#B3261E" TextColor="White" />
         <Button Text="Wróć" Command="{Binding WrocCommand}" />

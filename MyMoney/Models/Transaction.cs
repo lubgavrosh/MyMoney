@@ -13,6 +13,8 @@ public class Transaction
     public bool CzyPrzychod { get; set; }
     public string Kategoria { get; set; } = "";
 
+    public string? ZdjeciePath { get; set; }
+
     [Ignore]
     public string Typ => CzyPrzychod ? "Przychód" : "Wydatek";
 }

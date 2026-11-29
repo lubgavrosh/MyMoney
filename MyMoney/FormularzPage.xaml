@@ -29,6 +29,15 @@
             </HorizontalStackLayout>
             <Label Text="Wyłączony przełącznik oznacza wydatek." FontSize="12" />
 
+            <Label Text="Zdjęcie" />
+            <Image Source="{Binding ZdjeciePath}" IsVisible="{Binding MaZdjecie}"
+                   HeightRequest="200" Aspect="AspectFit" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Text="Zrób zdjęcie" Command="{Binding ZrobZdjecieCommand}" />
+                <Button Grid.Column="1" Text="Z galerii" Command="{Binding WybierzZGaleriiCommand}" />
+            </Grid>
+            <Button Text="Usuń zdjęcie" Command="{Binding UsunZdjecieCommand}" IsVisible="{Binding MaZdjecie}" />
+
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,16,0,0">
                 <Button Text="Anuluj" Command="{Binding AnulujCommand}" />
                 <Button Grid.Column="1" Text="Zapisz" Command="{Binding ZapiszCommand}" />

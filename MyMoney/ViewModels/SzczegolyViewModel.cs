@@ -15,7 +15,10 @@ public partial class SzczegolyViewModel : ObservableObject, IQueryAttributable
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaZdjecie))]
     private Transaction? _transakcja;
+
+    public bool MaZdjecie => !string.IsNullOrEmpty(Transakcja?.ZdjeciePath);
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -45,6 +48,8 @@ public partial class SzczegolyViewModel : ObservableObject, IQueryAttributable
             return;
 
         await _baza.UsunAsync(transakcja);
+        if (!string.IsNullOrEmpty(transakcja.ZdjeciePath))
+            try { File.Delete(transakcja.ZdjeciePath); } catch { }
         await Shell.Current.GoToAsync("..");
     }
 
